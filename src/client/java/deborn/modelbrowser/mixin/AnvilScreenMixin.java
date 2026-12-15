@@ -2,6 +2,7 @@ package deborn.modelbrowser.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -21,25 +22,31 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-@Mixin(value = AnvilScreen.class, remap = false)
+@Mixin(value = AnvilScreen.class)
 public abstract class AnvilScreenMixin extends Screen {
     @Shadow
     private EditBox name;
 
+    @Unique
     private ImageButton toggleButton;
+    @Unique
     private ModelBrowserWidget modelBrowserWidget;
+    @Unique
     private static final WidgetSprites RECIPE_BUTTON_TEXTURES = new WidgetSprites(
             Identifier.withDefaultNamespace("icon/search"));
+    @Unique
     private static final int UI_SHIFT_AMOUNT = 77;
 
     protected AnvilScreenMixin(Component title) {
         super(title);
     }
 
+    @Unique
     private int getTop() {
         return (this.height - 166) / 2;
     }
 
+    @Unique
     private int getLeft() {
         return (this.width - 176) / 2;
     }
@@ -75,14 +82,16 @@ public abstract class AnvilScreenMixin extends Screen {
         }
     }
 
+    @Unique
     private void toggleModelBrowser() {
         modelBrowserWidget.toggle();
         shiftUI();
     }
 
+    @Unique
     private void shiftUI() {
         int dir = modelBrowserWidget.isOpen() ? UI_SHIFT_AMOUNT : -UI_SHIFT_AMOUNT;
-        HandledScreenAccessor acc = (HandledScreenAccessor) (Object) this;
+        HandledScreenAccessor acc = (HandledScreenAccessor) this;
         acc.setX(acc.getX() + dir);
         name.setX(name.getX() + dir);
         toggleButton.setX(toggleButton.getX() + dir);
