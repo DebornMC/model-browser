@@ -1,12 +1,16 @@
 package deborn.modelbrowser.mixin;
 
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import deborn.modelbrowser.config.ModConfig;
 import deborn.modelbrowser.gui.ModelBrowserWidget;
 import net.minecraft.client.Minecraft;
@@ -14,7 +18,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.WidgetSprites;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -22,8 +25,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Mixin(value = AnvilScreen.class)
-public abstract class AnvilScreenMixin extends Screen {
+public abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> {
+
     @Shadow
     private EditBox name;
 
@@ -37,8 +44,8 @@ public abstract class AnvilScreenMixin extends Screen {
     @Unique
     private static final int UI_SHIFT_AMOUNT = 77;
 
-    protected AnvilScreenMixin(Component title) {
-        super(title);
+    public AnvilScreenMixin(AnvilMenu menu, Inventory inventory, Component title, Identifier menuResource) {
+        super(menu, inventory, title, menuResource);
     }
 
     @Unique
@@ -91,6 +98,13 @@ public abstract class AnvilScreenMixin extends Screen {
     @Unique
     private void shiftUI() {
         int dir = modelBrowserWidget.isOpen() ? UI_SHIFT_AMOUNT : -UI_SHIFT_AMOUNT;
+
+        List<SlotWidget> widgets = new ArrayList<>();
+        for (Slot slot : menu.slots) {
+            widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos + dir, topPos, SlotWidget.defaultTooltip(minecraft)));
+        }
+        setSlotWidgets(widgets);
+
         HandledScreenAccessor acc = (HandledScreenAccessor) this;
         acc.setX(acc.getX() + dir);
         name.setX(name.getX() + dir);
@@ -135,7 +149,7 @@ public abstract class AnvilScreenMixin extends Screen {
         if (modelBrowserWidget == null || !modelBrowserWidget.isOpen())
             return super.mouseClicked(click, doubled);
 
-        HandledScreenAccessor acc = (HandledScreenAccessor) (Object) this;
+        HandledScreenAccessor acc = (HandledScreenAccessor) this;
         AbstractContainerMenu handler = acc.getHandler();
 
         if (modelBrowserWidget.handleClick(click, doubled, handler, name, this)) {
