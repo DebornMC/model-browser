@@ -1,9 +1,11 @@
 package deborn.modelbrowser.gui;
 
 import java.util.List;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
@@ -11,7 +13,6 @@ import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -88,7 +89,7 @@ public class ModelBrowserWidget {
         searchField.setMaxLength(50);
         searchField.setResponder(this::filterModelStacks);
         searchField.setHint(SEARCH_HINT_TEXT);
-        searchField.visible = ModConfig.INSTANCE.isModelBrowserOpen;
+        searchField.setVisible(ModConfig.INSTANCE.isModelBrowserOpen);
         updateSearchRect();
 
         int pagePrevX = screenLeft + PREV_PAGE_POSITION_X - SHIFT_LEFT_AMOUNT;
@@ -113,8 +114,8 @@ public class ModelBrowserWidget {
                 b -> nextPage(),
                 NEXT_PAGE_TEXT);
 
-        prevPageButton.visible = false;
-        nextPageButton.visible = false;
+        prevPageButton.setVisible(false);
+        nextPageButton.setVisible(false);
 
         filterModelStacks("");
     }
@@ -130,12 +131,12 @@ public class ModelBrowserWidget {
     public void toggle() {
         ModConfig.INSTANCE.isModelBrowserOpen = !ModConfig.INSTANCE.isModelBrowserOpen;
 
-        searchField.visible = ModConfig.INSTANCE.isModelBrowserOpen;
+        searchField.setVisible(ModConfig.INSTANCE.isModelBrowserOpen);
         searchField.active = ModConfig.INSTANCE.isModelBrowserOpen;
     }
 
     public boolean handleClick(MouseButtonEvent click, boolean doubled, AbstractContainerMenu handler,
-            EditBox nameField, Screen screen) {
+                               EditBox nameField, Screen screen) {
         if (prevPageButton.mouseClicked(click, doubled)) {
             return true;
         }
@@ -278,14 +279,14 @@ public class ModelBrowserWidget {
         return null;
     }
 
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float deltaTicks) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
         if (this.isOpen()) {
-            prevPageButton.extractRenderState(ctx, mouseX, mouseY, deltaTicks);
-            nextPageButton.extractRenderState(ctx, mouseX, mouseY, deltaTicks);
-            searchField.extractRenderState(ctx, mouseX, mouseY, deltaTicks);
+            prevPageButton.extractRenderState(ctx);
+            nextPageButton.extractRenderState(ctx);
+            searchField.extractRenderState(ctx);
             if (this.pageCount > 1) {
                 Component text = Component.translatable("gui.recipebook.page",
-                        new Object[] { this.currentPage + 1, this.pageCount });
+                        new Object[]{this.currentPage + 1, this.pageCount});
                 int x = screenLeft + PAGE_COUNT_POSITION_X - SHIFT_LEFT_AMOUNT;
                 int y = screenTop + PAGE_COUNT_POSITION_Y;
                 ctx.text(textRenderer, text, x, y, CommonColors.WHITE);
@@ -300,13 +301,16 @@ public class ModelBrowserWidget {
         int x = screenLeft - SHIFT_LEFT_AMOUNT;
         int y = screenTop;
 
-        ctx.blit(RenderPipelines.GUI_TEXTURED, RECIPE_BOOK_TEXTURE, x, y,
+        ctx.blit(GuiPipeline.TEXTURED, RECIPE_BOOK_TEXTURE, x, y,
                 1.0F, 1.0F, 147, 166, 256, 256);
     }
 
-    public void drawForeground(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
+    public void drawForeground(GuiGraphicsExtractor ctx) {
         if (!this.isOpen())
             return;
+
+        int mouseX = ctx.mouseX();
+        int mouseY = ctx.mouseY();
 
         List<ItemStack> stacks = ModelListData.getFiltered();
 
@@ -326,14 +330,14 @@ public class ModelBrowserWidget {
             int x = GRID_POSITION_X + col * ITEM_SIZE - SHIFT_LEFT_AMOUNT - 77;
             int y = GRID_POSITION_Y + row * ITEM_SIZE;
 
-            ctx.blit(RenderPipelines.GUI_TEXTURED, SLOT_CRAFTABLE_SPRITE,
+            ctx.blit(GuiPipeline.TEXTURED, SLOT_CRAFTABLE_SPRITE,
                     x, y, 0, 0, ITEM_SIZE, ITEM_SIZE, ITEM_SIZE, ITEM_SIZE);
 
             ctx.item(stacks.get(i), x + 4, y + 4);
         }
 
-        prevPageButton.visible = currentPage > 0;
-        nextPageButton.visible = currentPage < pageCount - 1;
+        prevPageButton.setVisible(currentPage > 0);
+        nextPageButton.setVisible(currentPage < pageCount - 1);
 
         ItemStack hovered = getItemAtMouse(mouseX, mouseY);
         if (hovered != null) {
@@ -344,8 +348,7 @@ public class ModelBrowserWidget {
             } else if (modelId != null) {
                 if (ModConfig.INSTANCE.showFriendlyItemNames) {
                     ctx.setTooltipForNextFrame(textRenderer, Component.literal(formatModelName(modelId)), mouseX, mouseY);
-                }
-                else {
+                } else {
                     ctx.setTooltipForNextFrame(textRenderer, Component.literal(modelId.toString()), mouseX, mouseY);
                 }
             }

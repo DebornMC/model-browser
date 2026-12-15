@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
@@ -33,19 +32,28 @@ import deborn.modelbrowser.config.ServerConfig;
 @Mixin(AnvilMenu.class)
 public abstract class AnvilScreenHandlerMixin {
 
-    @Shadow private String itemName;
-    @Shadow protected abstract void createResult();
+    @Shadow
+    private String itemName;
 
-    @Unique private Identifier pendingModelId = null;
-    @Unique private Component savedCustomName = null;
-    @Unique private boolean flagEquippable = false;
-    @Unique private boolean flagRemoveGlint = false;
-    @Unique private boolean flagForceGlint = false;
-    @Unique private boolean flagEquipmentModel = false;
+    @Shadow
+    protected abstract void createResult();
+
+    @Unique
+    private Identifier pendingModelId = null;
+    @Unique
+    private Component savedCustomName = null;
+    @Unique
+    private boolean flagEquippable = false;
+    @Unique
+    private boolean flagRemoveGlint = false;
+    @Unique
+    private boolean flagForceGlint = false;
+    @Unique
+    private boolean flagEquipmentModel = false;
 
     // "namespace:path" optionally followed by whitespace and flag letters, e.g. "modid:foo/bar -ge"
     private static final Pattern MODEL_ID_PATTERN =
-        Pattern.compile("^([a-z0-9_.-]+:[a-z0-9_/.-]+)(?:\\s+-([a-zA-Z]+))?$");
+            Pattern.compile("^([a-z0-9_.-]+:[a-z0-9_/.-]+)(?:\\s+-([a-zA-Z]+))?$");
 
     @Inject(method = "validateName", at = @At("HEAD"), cancellable = true)
     private static void modelbrowser$validateName(String name, CallbackInfoReturnable<String> cir) {
@@ -106,7 +114,7 @@ public abstract class AnvilScreenHandlerMixin {
                             if (c == 'a') this.flagEquipmentModel = true;
                         }
                     }
-                    Slot inputSlot = ((AnvilMenu)(Object)this).getSlot(0);
+                    Slot inputSlot = ((AnvilMenu) (Object) this).getSlot(0);
                     if (inputSlot.hasItem()) {
                         this.savedCustomName = inputSlot.getItem().get(DataComponents.CUSTOM_NAME);
                     }
@@ -120,7 +128,7 @@ public abstract class AnvilScreenHandlerMixin {
         }
 
         // always recompute, so a reset pendingModelId always takes effect immediately
-        ((AnvilMenu)(Object)this).createResult();
+        ((AnvilMenu) (Object) this).createResult();
 
         cir.setReturnValue(changed);
     }
@@ -132,14 +140,18 @@ public abstract class AnvilScreenHandlerMixin {
 
     @Unique
     private static Equippable.Builder modelbrowser$copyEquippable(
-        Equippable original,
-        EquipmentSlot slot,
-        ResourceKey<EquipmentAsset> assetId,
-        Identifier cameraOverlay
+            Equippable original,
+            EquipmentSlot slot,
+            ResourceKey<EquipmentAsset> assetId,
+            Identifier cameraOverlay
     ) {
         Equippable.Builder builder = Equippable.builder(slot);
         if (original != null) {
-            builder.setEquipSound(original.equipSound());
+            if (original.equipSound().isPresent()) {
+                builder.setEquipSound(original.equipSound().get());
+            } else {
+                builder.noEquidSound();
+            }
             original.assetId().ifPresent(builder::setAsset);
             original.cameraOverlay().ifPresent(builder::setCameraOverlay);
             original.allowedEntities().ifPresent(builder::setAllowedEntities);
@@ -148,7 +160,11 @@ public abstract class AnvilScreenHandlerMixin {
             builder.setDamageOnHurt(original.damageOnHurt());
             builder.setEquipOnInteract(original.equipOnInteract());
             builder.setCanBeSheared(original.canBeSheared());
-            builder.setShearingSound(original.shearingSound());
+            if (original.shearingSound().isPresent()) {
+                builder.setShearingSound(original.shearingSound().get());
+            } else {
+                builder.noShearingSound();
+            }
         }
         if (assetId != null) {
             builder.setAsset(assetId);
@@ -161,7 +177,7 @@ public abstract class AnvilScreenHandlerMixin {
 
     @Inject(method = "createResult", at = @At("TAIL"))
     private void afterUpdateResult(CallbackInfo ci) {
-        AnvilMenu self = (AnvilMenu)(Object)this;
+        AnvilMenu self = (AnvilMenu) (Object) this;
         Identifier id = this.pendingModelId;
         if (id == null) return;
 
@@ -177,8 +193,7 @@ public abstract class AnvilScreenHandlerMixin {
         };
         if (!this.flagEquipmentModel) {
             out.set(DataComponents.ITEM_MODEL, id);
-        }
-        else {
+        } else {
             Identifier modelId = id;
             ResourceKey<EquipmentAsset> assetId = ResourceKey.create(EquipmentAssets.ROOT_ID, modelId);
 
@@ -187,7 +202,7 @@ public abstract class AnvilScreenHandlerMixin {
                     inputEquippable != null ? inputEquippable.slot() : EquipmentSlot.HEAD,
                     assetId,
                     null
-                ).build();
+            ).build();
 
             out.set(DataComponents.EQUIPPABLE, equippable);
         }
@@ -203,8 +218,7 @@ public abstract class AnvilScreenHandlerMixin {
         if (inputIsHeadEquippable && !flagEquipmentModel) {
             Equippable equippable = Equippable.builder(EquipmentSlot.HEAD).build();
             out.set(DataComponents.EQUIPPABLE, equippable);
-        }
-        else if ((ServerConfig.itemsAlwaysEquippable || this.flagEquippable) && !inputIsArmorEquippable && !flagEquipmentModel) {
+        } else if ((ServerConfig.itemsAlwaysEquippable || this.flagEquippable) && !inputIsArmorEquippable && !flagEquipmentModel) {
             Equippable equippable = modelbrowser$copyEquippable(inputEquippable, EquipmentSlot.HEAD, null, null).build();
             out.set(DataComponents.EQUIPPABLE, equippable);
         }
@@ -226,11 +240,11 @@ public abstract class AnvilScreenHandlerMixin {
 
     @Inject(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/StringUtil;isBlank(Ljava/lang/String;)Z"))
     private void resetItemModel(
-        CallbackInfo ci,
-        @Local(ordinal = 0) LocalIntRef i,
-        @Local(ordinal = 1) LocalIntRef j,
-        @Local(ordinal = 0) LocalRef<ItemStack> itemStack,
-        @Local(ordinal = 1) LocalRef<ItemStack> itemStack2
+            CallbackInfo ci,
+            @Local(ordinal = 0) LocalIntRef i,
+            @Local(ordinal = 1) LocalIntRef j,
+            @Local(ordinal = 0) LocalRef<ItemStack> itemStack,
+            @Local(ordinal = 1) LocalRef<ItemStack> itemStack2
     ) {
         if (!itemStack.get().has(DataComponents.CUSTOM_DATA)) return;
         CustomData customDataComp = itemStack.get().get(DataComponents.CUSTOM_DATA);

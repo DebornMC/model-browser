@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
 import deborn.modelbrowser.config.ModConfig;
 import deborn.modelbrowser.gui.ModelBrowserWidget;
 import net.minecraft.client.Minecraft;
@@ -52,6 +51,7 @@ public abstract class AnvilScreenMixin extends Screen {
     private void setMaxLength(CallbackInfo ci) {
         this.name.setMaxLength(1024);
     }
+
     @Inject(method = "subInit", at = @At("TAIL"))
     private void setupUI(CallbackInfo ci) {
         if (ModConfig.INSTANCE != null && !ModConfig.INSTANCE.showAnvilScreenTab) {
@@ -88,37 +88,37 @@ public abstract class AnvilScreenMixin extends Screen {
         toggleButton.setX(toggleButton.getX() + dir);
     }
 
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void interceptKeys(KeyEvent input, CallbackInfoReturnable<Boolean> cir) {
+    @Override
+    public boolean keyPressed(KeyEvent input) {
         if (modelBrowserWidget == null || !modelBrowserWidget.isOpen())
-            return;
+            return super.keyPressed(input);
         if (input.isEscape()) {
             Minecraft client = Minecraft.getInstance();
             if (client != null && client.player != null) {
                 client.player.closeContainer();
             }
-            cir.setReturnValue(true);
-            return;
+            return true;
         }
 
         if (modelBrowserWidget.getSearchField().canConsumeInput()) {
             modelBrowserWidget.getSearchField().keyPressed(input);
-            cir.setReturnValue(true);
+            return true;
         }
+        return super.keyPressed(input);
     }
 
     @Inject(method = "extractBackground", at = @At("TAIL"))
-    private void drawShiftedRecipeBook(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void drawShiftedRecipeBook(GuiGraphicsExtractor ctx, CallbackInfo ci) {
         if (modelBrowserWidget == null || !modelBrowserWidget.isOpen())
             return;
         modelBrowserWidget.drawBackground(ctx);
     }
 
     @Inject(method = "extractLabels", at = @At("TAIL"))
-    private void drawModelGrid(GuiGraphicsExtractor ctx, int mouseX, int mouseY, CallbackInfo ci) {
+    private void drawModelGrid(GuiGraphicsExtractor ctx, CallbackInfo ci) {
         if (modelBrowserWidget == null || !modelBrowserWidget.isOpen())
             return;
-        modelBrowserWidget.drawForeground(ctx, mouseX, mouseY);
+        modelBrowserWidget.drawForeground(ctx);
     }
 
     @Override
@@ -150,9 +150,9 @@ public abstract class AnvilScreenMixin extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float deltaTicks) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
         if (modelBrowserWidget != null && modelBrowserWidget.isOpen())
-            modelBrowserWidget.extractRenderState(ctx, mouseX, mouseY, deltaTicks);
-        super.extractRenderState(ctx, mouseX, mouseY, deltaTicks);
+            modelBrowserWidget.extractRenderState(ctx);
+        super.extractRenderState(ctx);
     }
 }
