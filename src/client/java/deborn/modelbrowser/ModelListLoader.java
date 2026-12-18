@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -57,7 +58,9 @@ public class ModelListLoader {
                 for (Identifier resourceId : resources.keySet()) {
                     if (!resourceId.getNamespace().equals(namespace)) continue;
                     Resource resource = resources.get(resourceId);
-
+                    if (resource.getFabricPackSource() != PackSource.DEFAULT) {
+                        continue;
+                    }
                     JsonElement element;
                     try (BufferedReader reader = resource.openAsReader()) {
                         element = JsonParser.parseReader(reader);
